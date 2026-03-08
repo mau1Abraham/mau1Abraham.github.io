@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>🎵 歌词同步 · 您的专属云音乐播放器</title>
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        /* 保留完全一样的精美样式 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(145deg, #0b1120 0%, #19233c 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+        }
+
+        .player {
+            max-width: 900px;
+            width: 100%;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.5rem;
+            background: rgba(20, 28, 45, 0.8);
+            backdrop-filter: blur(16px) saturate(180%);
+            -webkit-backdrop-filter: blur(16px);
+            border-radius: 2.5rem;
+            padding: 2rem;
+            box-shadow: 0 30px 50px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+            color: #eef4ff;
+        }
+
+        /* 左侧主面板 */
+        .main-panel {
+            flex: 2;
+            min-width: 280px;
+        }
+
+        .artwork {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 1.8rem;
+            position: relative;
+        }
+
+        .vinyl {
+            background: linear-gradient(135deg, #1e293b, #0f172a);
+            width: 180px;
+            height: 180px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 20px 30px -8px rgba(0, 0, 0, 0.8), 0 0 0 2px rgba(255, 215, 0, 0.2) inset;
+        }
+
+        .vinyl i {
+            color: #ffd966;
+            text-shadow: 0 0 12px #fbbf24;
+            filter: drop-shadow(0 8px 12px black);
+        }
+
+        .vinyl.playing {
+            animation: spin 8s linear infinite;
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .track-info {
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .track-name {
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: linear-gradient(120deg, #ffffff, #cbd5e1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.25rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .artist {
+            font-size: 0.9rem;
+            color: #9ca3af;
+        }
+
+        .progress-area {
+            margin: 1.2rem 0 1rem 0;
+        }
+
+        .time-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            color: #a0afc0;
+            font-variant-numeric: tabular-nums;
+            margin-bottom: 0.5rem;
+        }
+
+        .progress-slider {
+            width: 100%;
+            height: 6px;
+            border-radius: 20px;
+            background: rgba(255,255,255,0.1);
+            appearance: none;
+            cursor: pointer;
+        }
+
+        .progress-slider::-webkit-slider-thumb {
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            background: white;
+            border-radius: 50%;
+            border: 2px solid #fbbf24;
+            margin-top: -5px;
+        }
+
+        .progress-slider::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            background: white;
+            border-radius: 50%;
+            border: 2px solid #fbbf24;
+            cursor: pointer;
+        }
+
+        .controls {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1.2rem;
+            margin: 1.5rem 0 1.2rem;
+        }
+
+        .control-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: none;
+            color: #e2e8f0;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            font-size: 1.3rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            backdrop-filter: blur(4px);
+            box-shadow: 0 8px 12px -6px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.1) inset;
+            transition: all 0.15s ease;
+        }
+
+        .control-btn:hover:not(:disabled) {
+            background: rgba(255, 255, 255, 0.15);
+            transform: scale(1.05);
+            color: #fbbf24;
+        }
+
+        #playPauseBtn {
+            background: #fbbf24;
+            color: #0f172a;
+            width: 60px;
+            height: 60px;
+            font-size: 1.8rem;
+            box-shadow: 0 0 20px #fbbf2480;
+        }
+
+        .volume-area {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 40px;
+            padding: 0.3rem 0.8rem 0.3rem 1rem;
+            border: 1px solid rgba(255,255,255,0.05);
+            margin-bottom: 1.5rem;
+        }
+
+        .volume-icon {
+            color: #94a3b8;
+            font-size: 1.2rem;
+            width: 24px;
+            cursor: pointer;
+        }
+
+        .volume-slider {
+            flex: 1;
+            height: 5px;
+            border-radius: 10px;
+            background: rgba(255,255,255,0.1);
+            appearance: none;
+            cursor: pointer;
+        }
+
+        .volume-slider::-webkit-slider-thumb {
+            appearance: none;
+            width: 14px;
+            height: 14px;
+            background: white;
+            border-radius: 50%;
+            border: 2px solid #fbbf24;
+            margin-top: -4px;
+        }
+
+        /* 播放列表 */
+        .playlist {
+            margin-top: 0.5rem;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            padding-top: 1rem;
+        }
+
+        .playlist-title {
+            font-size: 1rem;
+            color: #cbd5e1;
+            margin-bottom: 0.5rem;
+        }
+
+        .playlist-items {
+            list-style: none;
+            max-height: 150px;
+            overflow-y: auto;
+            border-radius: 1rem;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 0.4rem;
+        }
+
+        .playlist-item {
+            display: flex;
+            align-items: center;
+            padding: 0.5rem 0.8rem;
+            border-radius: 2rem;
+            cursor: pointer;
+            color: #b9c7da;
+            font-size: 0.85rem;
+            gap: 0.5rem;
+        }
+
+        .playlist-item.active {
+            background: #fbbf24;
+            color: #0f172a;
+            font-weight: 500;
+        }
+
+        .playlist-item .track-name-sm {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* 右侧歌词面板 */
+        .lyrics-panel {
+            flex: 1.2;
+            min-width: 250px;
+            background: rgba(0, 0, 0, 0.25);
+            border-radius: 1.8rem;
+            padding: 1.2rem;
+            display: flex;
+            flex-direction: column;
+            border: 1px solid rgba(255, 215, 0, 0.15);
+            box-shadow: inset 0 0 30px rgba(0,0,0,0.5);
+        }
+
+        .lyrics-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.8rem;
+            color: #fbbf24;
+            font-size: 0.9rem;
+            border-bottom: 1px dashed rgba(255,215,0,0.3);
+            padding-bottom: 0.5rem;
+        }
+
+        #lyricsContainer {
+            flex: 1;
+            overflow-y: auto;
+            max-height: 360px;
+            padding-right: 4px;
+            scrollbar-width: thin;
+            scrollbar-color: #fbbf24 #1e293b;
+            font-size: 0.95rem;
+            line-height: 1.7;
+            color: #cbd5e1;
+        }
+
+        #lyricsContainer::-webkit-scrollbar {
+            width: 4px;
+        }
+        #lyricsContainer::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+        #lyricsContainer::-webkit-scrollbar-thumb {
+            background: #fbbf24;
+        }
+
+        .lyric-line {
+            padding: 0.25rem 0.5rem;
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+
+        .lyric-line.current {
+            color: #fbbf24;
+            background: rgba(251, 191, 36, 0.1);
+            font-weight: 500;
+            box-shadow: -2px 0 0 #fbbf24;
+        }
+
+        .credit {
+            margin-top: 1rem;
+            font-size: 0.7rem;
+            color: #5f6b7a;
+            text-align: center;
+            border-top: 1px dashed rgba(255,255,255,0.1);
+            padding-top: 0.8rem;
+            width: 100%;
+        }
+        .no-lyrics { color: #5f6b7a; font-style: italic; text-align: center; padding: 2rem 0; }
+    </style>
+</head>
+<body>
+    <div class="player">
+        <!-- 左侧主面板 -->
+        <div class="main-panel">
+            <div class="artwork">
+                <div class="vinyl" id="vinylDisc">
+                    <i class="fas fa-record-vinyl fa-5x"></i>
+                </div>
+            </div>
+
+            <div class="track-info">
+                <div class="track-name" id="trackName">加载中...</div>
+                <div class="artist" id="artistName"></div>
+            </div>
+
+            <div class="progress-area">
+                <div class="time-row">
+                    <span id="currentTime">0:00</span>
+                    <span id="durationTime">0:00</span>
+                </div>
+                <input type="range" id="progressBar" class="progress-slider" value="0" step="0.1" disabled>
+            </div>
+
+            <div class="controls">
+                <button class="control-btn" id="prevBtn"><i class="fas fa-backward-step"></i></button>
+                <button class="control-btn" id="playPauseBtn"><i class="fas fa-play" id="playPauseIcon"></i></button>
+                <button class="control-btn" id="nextBtn"><i class="fas fa-forward-step"></i></button>
+            </div>
+
+            <div class="volume-area">
+                <i class="fas fa-volume-high volume-icon" id="volumeIcon"></i>
+                <input type="range" id="volumeSlider" class="volume-slider" min="0" max="1" step="0.01" value="0.8">
+            </div>
+
+            <div class="playlist">
+                <div class="playlist-title"><i class="fas fa-list"></i> 播放列表</div>
+                <ul class="playlist-items" id="playlistItems"></ul>
+            </div>
+        </div>
+
+        <!-- 右侧歌词面板 -->
+        <div class="lyrics-panel">
+            <div class="lyrics-header">
+                <span><i class="fas fa-music"></i> 同步歌词</span>
+                <span id="lyricTrackName">City of Stars</span>
+            </div>
+            <div id="lyricsContainer">
+                <div class="no-lyrics">点击播放，歌词将同步高亮</div>
+            </div>
+        </div>
+
+        <div class="credit">
+            ⚡ 您的专属云存储 · 永久稳定播放 · 歌词同步<br>🎵 City Of Stars · 坏女孩 · 年轮 · 归期
+        </div>
+    </div>
+
+    <audio id="audioPlayer" preload="metadata" style="display: none;"></audio>
+
+    <script>
+        (function() {
+            // ========== 使用您提供的腾讯云COS永久链接 ==========
+            const playlist = [
+                {
+                    name: "City Of Stars",
+                    artist: "Ryan Gosling & Emma Stone",
+                    src: "https://music-audio-1409343439.cos.ap-chongqing.myqcloud.com/City%20Of%20Stars%20%28From%20La%20La%20Land%20Soundtrack%29-Ryan%20Gosling_Emma%20Stone.mp3",
+                    lyricsUrl: "https://music-audio-1409343439.cos.ap-chongqing.myqcloud.com/City%20Of%20Stars%20%28From%20La%20La%20Land%20Soundtrack%29-Ryan%20Gosling_Emma%20Stone.lrc"
+                },
+                {
+                    name: "坏女孩",
+                    artist: "徐良 / 小凌",
+                    src: "https://music-audio-1409343439.cos.ap-chongqing.myqcloud.com/%E5%9D%8F%E5%A5%B3%E5%AD%A9-%E5%BE%90%E8%89%AF_%E5%B0%8F%E5%87%8C.mp3",
+                    lyricsUrl: "https://music-audio-1409343439.cos.ap-chongqing.myqcloud.com/%E5%9D%8F%E5%A5%B3%E5%AD%A9-%E5%BE%90%E8%89%AF_%E5%B0%8F%E5%87%8C.lrc"
+                },
+                {
+                    name: "年轮",
+                    artist: "张碧晨",
+                    src: "https://music-audio-1409343439.cos.ap-chongqing.myqcloud.com/%E5%B9%B4%E8%BD%AE-%E5%BC%A0%E7%A2%A7%E6%99%A8.mp3",
+                    lyricsUrl: "https://music-audio-1409343439.cos.ap-chongqing.myqcloud.com/%E5%B9%B4%E8%BD%AE-%E5%BC%A0%E7%A2%A7%E6%99%A8.lrc"
+                },
+                {
+                    name: "归期",
+                    artist: "钱润玉",
+                    src: "https://music-audio-1409343439.cos.ap-chongqing.myqcloud.com/%E5%BD%92%E6%9C%9F-%E9%92%B1%E6%B6%A6%E7%8E%89.mp3",
+                    lyricsUrl: "https://music-audio-1409343439.cos.ap-chongqing.myqcloud.com/%E5%BD%92%E6%9C%9F-%E9%92%B1%E6%B6%A6%E7%8E%89.lrc"
+                }
+            ];
+
+            let currentTrackIndex = 0;
+            let seeking = false;
+            let parsedLyrics = [];      // 当前显示的歌词 [{time: 秒数, text: '歌词'}]
+
+            // DOM 元素
+            const audio = document.getElementById('audioPlayer');
+            const playPauseBtn = document.getElementById('playPauseBtn');
+            const playPauseIcon = document.getElementById('playPauseIcon');
+            const prevBtn = document.getElementById('prevBtn');
+            const nextBtn = document.getElementById('nextBtn');
+            const progressBar = document.getElementById('progressBar');
+            const currentTimeSpan = document.getElementById('currentTime');
+            const durationSpan = document.getElementById('durationTime');
+            const volumeSlider = document.getElementById('volumeSlider');
+            const volumeIcon = document.getElementById('volumeIcon');
+            const vinylDisc = document.getElementById('vinylDisc');
+            const trackNameEl = document.getElementById('trackName');
+            const artistNameEl = document.getElementById('artistName');
+            const playlistItemsEl = document.getElementById('playlistItems');
+            const lyricsContainer = document.getElementById('lyricsContainer');
+            const lyricTrackName = document.getElementById('lyricTrackName');
+
+            // ---------- 辅助函数 ----------
+            const formatTime = (seconds) => {
+                if (isNaN(seconds) || seconds === Infinity || seconds < 0) return '0:00';
+                const mins = Math.floor(seconds / 60);
+                const secs = Math.floor(seconds % 60);
+                return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+            };
+
+            // 解析 LRC 歌词 (支持 [mm:ss.xx] 格式)
+            function parseLRC(lrcText) {
+                const lines = lrcText.split('\n');
+                const result = [];
+                const timeRegex = /\[(\d{2}):(\d{2})\.(\d{2,3})\]/g;
+                lines.forEach(line => {
+                    let match;
+                    while ((match = timeRegex.exec(line)) !== null) {
+                        const minutes = parseInt(match[1], 10);
+                        const seconds = parseInt(match[2], 10);
+                        const milliseconds = parseInt(match[3].padEnd(3, '0').slice(0, 3), 10);
+                        const timeInSeconds = minutes * 60 + seconds + milliseconds / 1000;
+                        const text = line.slice(timeRegex.lastIndex).trim();
+                        if (text) {
+                            result.push({ time: timeInSeconds, text: text });
+                        }
+                    }
+                });
+                result.sort((a, b) => a.time - b.time);
+                return result;
+            }
+
+            // 从COS获取歌词并渲染
+            async function loadLyricsFromUrl(url) {
+                try {
+                    const response = await fetch(url);
+                    if (!response.ok) throw new Error('歌词加载失败');
+                    const lrcText = await response.text();
+                    parsedLyrics = parseLRC(lrcText);
+                    
+                    if (parsedLyrics.length === 0) {
+                        lyricsContainer.innerHTML = '<div class="no-lyrics">歌词为空</div>';
+                    } else {
+                        let html = '';
+                        parsedLyrics.forEach((line, index) => {
+                            html += `<div class="lyric-line" data-index="${index}">${line.text || ' '}</div>`;
+                        });
+                        lyricsContainer.innerHTML = html;
+                    }
+                } catch (error) {
+                    console.warn('加载歌词出错:', error);
+                    lyricsContainer.innerHTML = '<div class="no-lyrics">暂无歌词或加载失败</div>';
+                    parsedLyrics = [];
+                }
+            }
+
+            // 更新歌词高亮
+            function updateLyricsHighlight(currentTime) {
+                if (!parsedLyrics || parsedLyrics.length === 0) return;
+                let activeIndex = -1;
+                for (let i = 0; i < parsedLyrics.length; i++) {
+                    if (parsedLyrics[i].time <= currentTime) {
+                        activeIndex = i;
+                    } else {
+                        break;
+                    }
+                }
+                const allLines = lyricsContainer.querySelectorAll('.lyric-line');
+                allLines.forEach(line => line.classList.remove('current'));
+                if (activeIndex >= 0 && activeIndex < allLines.length) {
+                    const activeLine = allLines[activeIndex];
+                    activeLine.classList.add('current');
+                    activeLine.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            }
+
+            // 切换歌曲时加载对应的歌词 (异步)
+            function loadLyricsForTrack(index) {
+                const track = playlist[index];
+                lyricTrackName.textContent = track.name;
+                // 显示加载提示
+                lyricsContainer.innerHTML = '<div class="no-lyrics">加载歌词中...</div>';
+                parsedLyrics = [];
+                if (track.lyricsUrl) {
+                    loadLyricsFromUrl(track.lyricsUrl);
+                } else {
+                    lyricsContainer.innerHTML = '<div class="no-lyrics">暂无歌词</div>';
+                }
+            }
+
+            // 更新播放列表高亮
+            function updatePlaylistActive() {
+                const items = document.querySelectorAll('.playlist-item');
+                items.forEach((item, index) => {
+                    if (index === currentTrackIndex) {
+                        item.classList.add('active');
+                    } else {
+                        item.classList.remove('active');
+                    }
+                });
+            }
+
+            // 加载指定索引的歌曲
+            function loadTrack(index) {
+                if (index < 0) index = 0;
+                if (index >= playlist.length) index = playlist.length - 1;
+                currentTrackIndex = index;
+
+                const track = playlist[currentTrackIndex];
+                audio.src = track.src;
+                audio.load();
+
+                trackNameEl.textContent = track.name;
+                artistNameEl.textContent = track.artist;
+
+                progressBar.value = 0;
+                currentTimeSpan.textContent = '0:00';
+                durationSpan.textContent = '0:00';
+                progressBar.disabled = true;
+
+                // 加载新歌词
+                loadLyricsForTrack(currentTrackIndex);
+                updatePlaylistActive();
+
+                if (!audio.paused) {
+                    audio.play().catch(err => console.warn('自动播放可能被阻止', err));
+                }
+            }
+
+            // 渲染播放列表
+            function renderPlaylist() {
+                playlistItemsEl.innerHTML = '';
+                playlist.forEach((track, idx) => {
+                    const li = document.createElement('li');
+                    li.className = `playlist-item ${idx === currentTrackIndex ? 'active' : ''}`;
+                    li.setAttribute('data-index', idx);
+                    li.innerHTML = `<span class="track-idx">${idx+1}</span><span class="track-name-sm">${track.name}</span>`;
+                    li.addEventListener('click', () => {
+                        if (idx !== currentTrackIndex) loadTrack(idx);
+                    });
+                    playlistItemsEl.appendChild(li);
+                });
+            }
+
+            function syncUIFromAudio() {
+                if (!seeking) {
+                    progressBar.value = audio.currentTime || 0;
+                    currentTimeSpan.textContent = formatTime(audio.currentTime);
+                }
+                if (audio.duration && isFinite(audio.duration)) {
+                    durationSpan.textContent = formatTime(audio.duration);
+                }
+                if (audio.paused) {
+                    playPauseIcon.className = 'fas fa-play';
+                    vinylDisc.classList.remove('playing');
+                } else {
+                    playPauseIcon.className = 'fas fa-pause';
+                    vinylDisc.classList.add('playing');
+                }
+                updateVolumeIcon();
+            }
+
+            function updateVolumeIcon() {
+                if (audio.muted || audio.volume === 0) volumeIcon.className = 'fas fa-volume-off volume-icon';
+                else if (audio.volume < 0.5) volumeIcon.className = 'fas fa-volume-low volume-icon';
+                else volumeIcon.className = 'fas fa-volume-high volume-icon';
+            }
+
+            // 音频事件
+            function handleMetadata() {
+                if (audio.duration && isFinite(audio.duration)) {
+                    progressBar.max = audio.duration;
+                    progressBar.disabled = false;
+                    durationSpan.textContent = formatTime(audio.duration);
+                }
+            }
+
+            function handleTimeUpdate() {
+                if (!seeking) {
+                    progressBar.value = audio.currentTime;
+                    currentTimeSpan.textContent = formatTime(audio.currentTime);
+                }
+                if (!audio.paused) vinylDisc.classList.add('playing');
+                else vinylDisc.classList.remove('playing');
+                
+                updateLyricsHighlight(audio.currentTime);
+            }
+
+            function handleEnded() {
+                if (currentTrackIndex < playlist.length - 1) {
+                    loadTrack(currentTrackIndex + 1);
+                    audio.play().catch(e => console.warn('下一首自动播放失败', e));
+                } else {
+                    playPauseIcon.className = 'fas fa-play';
+                    vinylDisc.classList.remove('playing');
+                }
+            }
+
+            function handleVolumeChange() {
+                volumeSlider.value = audio.volume;
+                updateVolumeIcon();
+            }
+
+            // 初始化
+            function initPlayer() {
+                audio.addEventListener('loadedmetadata', handleMetadata);
+                audio.addEventListener('timeupdate', handleTimeUpdate);
+                audio.addEventListener('ended', handleEnded);
+                audio.addEventListener('volumechange', handleVolumeChange);
+
+                playPauseBtn.addEventListener('click', () => {
+                    if (audio.paused) audio.play().catch(console.warn);
+                    else audio.pause();
+                    syncUIFromAudio();
+                });
+
+                prevBtn.addEventListener('click', () => {
+                    let newIndex = currentTrackIndex - 1;
+                    if (newIndex < 0) newIndex = 0;
+                    loadTrack(newIndex);
+                });
+
+                nextBtn.addEventListener('click', () => {
+                    let newIndex = currentTrackIndex + 1;
+                    if (newIndex >= playlist.length) newIndex = playlist.length - 1;
+                    loadTrack(newIndex);
+                });
+
+                progressBar.addEventListener('mousedown', () => seeking = true);
+                progressBar.addEventListener('touchstart', () => seeking = true);
+                progressBar.addEventListener('input', (e) => {
+                    if (!audio.duration) return;
+                    const newTime = parseFloat(e.target.value);
+                    if (!isNaN(newTime)) {
+                        audio.currentTime = newTime;
+                        currentTimeSpan.textContent = formatTime(newTime);
+                        updateLyricsHighlight(newTime);
+                    }
+                });
+                progressBar.addEventListener('change', () => {
+                    seeking = false;
+                    currentTimeSpan.textContent = formatTime(audio.currentTime);
+                    progressBar.value = audio.currentTime;
+                });
+                window.addEventListener('mouseup', () => {
+                    if (seeking) {
+                        seeking = false;
+                        currentTimeSpan.textContent = formatTime(audio.currentTime);
+                        progressBar.value = audio.currentTime;
+                    }
+                });
+
+                volumeSlider.addEventListener('input', (e) => {
+                    const vol = parseFloat(e.target.value);
+                    if (!isNaN(vol)) {
+                        audio.muted = false;
+                        audio.volume = vol;
+                    }
+                });
+                volumeIcon.addEventListener('click', () => audio.muted = !audio.muted);
+
+                renderPlaylist();
+                if (playlist.length > 0) loadTrack(0);
+                volumeSlider.value = audio.volume;
+                updateVolumeIcon();
+
+                audio.addEventListener('error', (e) => {
+                    console.error('音频加载失败', e);
+                    document.querySelector('.credit').innerHTML += '<br>⚠️ 请检查COS链接是否正确';
+                });
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', initPlayer);
+            } else {
+                initPlayer();
+            }
+        })();
+    </script>
+</body>
+</html>
